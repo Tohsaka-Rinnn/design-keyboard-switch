@@ -20,3 +20,7 @@ Windows 托盘工具。鼠标点击名单内的软件时切换输入法，切出
 在 Windows x64 上使用 PowerShell 运行 `./build.ps1`。脚本使用 Windows 的 .NET Framework C# 编译器，在 `build` 文件夹生成 `DesignKeyboardSwitch.exe`。
 
 已在 Windows 11 x64 验证。第三方输入法是否支持直接切换中文或英文模式，取决于其 Windows 输入法接口实现。
+
+## 贡献者
+
+[Codex](https://github.com/codex) 参与了本工具的 C# 实现、Windows 输入法集成和测试。
