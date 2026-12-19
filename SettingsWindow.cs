@@ -12,8 +12,8 @@ using System.Xml.Linq;
 [assembly: System.Reflection.AssemblyTitle("输入法自动切换")]
 [assembly: System.Reflection.AssemblyDescription("按软件自动切换输入法和输入模式")]
 [assembly: System.Reflection.AssemblyProduct("输入法自动切换")]
-[assembly: System.Reflection.AssemblyVersion("3.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.1.0.0")]
 
 internal sealed class SwitchApplication : ApplicationContext
 {
@@ -294,6 +294,7 @@ internal sealed class SettingsWindow : Form
 
         left.Controls.Add(add);
         left.Controls.Add(remove);
+        left.Controls.Add(CreateStartupSwitch());
         right.Controls.Add(cancel);
         right.Controls.Add(apply);
         actions.Controls.Add(left, 0, 0);
@@ -307,6 +308,46 @@ internal sealed class SettingsWindow : Form
         layout.Controls.Add(status, 0, 9);
         ActiveControl = exitInput;
     }
+
+    private CheckBox CreateStartupSwitch()
+    {
+        var registration = new StartupRegistration(
+            Environment.GetFolderPath(Environment.SpecialFolder.Startup, Environment.SpecialFolderOption.DoNotVerify),
+            Application.ExecutablePath);
+        var toggle = new CheckBox
+        {
+            Text = "开机自启动",
+            AccessibleDescription = "登录 Windows 后启动。勾选或取消后立即生效。",
+            AutoSize = true,
+            Margin = new Padding(9, 8, 0, 0)
+        };
+        try
+        {
+            toggle.Checked = registration.IsEnabled();
+        }
+        catch (Exception error)
+        {
+            toggle.Enabled = false;
+            status.Text = "无法读取启动项：" + error.Message;
+        }
+
+        toggle.Click += delegate
+        {
+            try
+            {
+                registration.SetEnabled(toggle.Checked);
+                status.Text = toggle.Checked ? "已开启登录自启动。" : "已关闭登录自启动。";
+            }
+            catch (Exception error)
+            {
+                toggle.Checked = !toggle.Checked;
+                MessageBox.Show(this, error.Message, "无法更改启动项", MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+        };
+        return toggle;
+    }
+
 
     private Label MakeLabel(string text, bool prominent, int gap)
     {
@@ -458,23 +499,8 @@ internal sealed class SettingsWindow : Form
 
     private static string ReadShortcutTarget(string path)
     {
-        Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-        object shell = Activator.CreateInstance(shellType);
-        object shortcut = null;
-        try
-        {
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod,
-                null, shell, new object[] { path });
-            string target = (string)shortcut.GetType().InvokeMember("TargetPath",
-                System.Reflection.BindingFlags.GetProperty, null, shortcut, null);
-            return Environment.ExpandEnvironmentVariables(target ?? string.Empty);
-        }
-        finally
-        {
-            if (shortcut != null)
-                Marshal.FinalReleaseComObject(shortcut);
-            Marshal.FinalReleaseComObject(shell);
-        }
+        using (var shortcut = new ShellShortcut(path))
+            return shortcut.TargetPath;
     }
 
     private ListViewItem AddRow(ApplicationRule app)

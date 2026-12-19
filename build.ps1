@@ -10,7 +10,7 @@ New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 
 $executable = Join-Path $outputDirectory 'DesignKeyboardSwitch.exe'
 $icon = Join-Path $PSScriptRoot 'DesignKeyboardSwitch.ico'
-$sources = 'DesignKeyboardSwitch.cs', 'InputMethods.cs', 'SettingsWindow.cs', 'TextServices.cs' |
+$sources = 'DesignKeyboardSwitch.cs', 'InputMethods.cs', 'SettingsWindow.cs', 'StartupRegistration.cs', 'TextServices.cs' |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 $options = '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/warnaserror+',
     '/codepage:65001', '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Xml.Linq.dll'
